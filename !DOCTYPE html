@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manggosense Analyzer</title>
+    <style>
+        #preview { width: 300px; border: 2px solid #800080; }
+        #status { font-weight: bold; font-size: 1.5em; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h2>Manggosense Smart Analyzer</h2>
+    <video id="video" autoplay playsinline style="display:none;"></video>
+    <canvas id="canvas" width="320" height="240"></canvas>
+    
+    <div id="status">Status: Menunggu Scan...</div>
+    <div id="rgb-info">RGB: -</div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const statusDiv = document.getElementById('status');
+
+        // Akses Kamera
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+            .then(stream => { video.srcObject = stream; });
+
+        function analyzeColor() {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Ambil warna di tengah frame (titik sensor stiker)
+            const pixelData = ctx.getImageData(canvas.width/2, canvas.height/2, 1, 1).data;
+            const r = pixelData[0];
+            const g = pixelData[1];
+            const b = pixelData[2];
+
+            document.getElementById('rgb-info').innerText = `RGB: ${r}, ${g}, ${b}`;
+
+            // LOGIKA KIMIA MANGGOSENSE
+            // Antosianin Manggis: Ungu (R & B tinggi) -> Hijau (G meningkat signifikan)
+            if (g > r && g > 100) { 
+                statusDiv.innerText = "STATUS: TERDETEKSI BASI (WARNING)";
+                statusDiv.style.color = "red";
+            } else if (r > 50 && b > 50) {
+                statusDiv.innerText = "STATUS: SEGAR (AMAN)";
+                statusDiv.style.color = "green";
+            }
+            
+            requestAnimationFrame(analyzeColor);
+        }
+        video.onplay = () => analyzeColor();
+    </script>
+</body>
+</html>
